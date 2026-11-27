@@ -1,0 +1,475 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="obsidian">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'none'; style-src 'self' 'unsafe-inline'; img-src 'self' data:">
+  <title>PII Scrubber Luxe — Private by Design</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+<!-- =========================================================
+     NAVBAR
+     ========================================================= -->
+<nav class="navbar" role="navigation" aria-label="Main navigation">
+  <a href="#" class="navbar__logo" aria-label="PII Scrubber Luxe home">
+    <!-- Shield monogram SVG -->
+    <svg class="navbar__logo-shield" width="32" height="36" viewBox="0 0 32 36" fill="none" aria-hidden="true">
+      <path d="M16 2L3 7.5V17C3 25.3 8.8 33 16 35C23.2 33 29 25.3 29 17V7.5L16 2Z"
+            fill="none" stroke="#D4B483" stroke-width="1.5"/>
+      <path d="M16 2L3 7.5V17C3 25.3 8.8 33 16 35C23.2 33 29 25.3 29 17V7.5L16 2Z"
+            fill="url(#shield-fill)" opacity="0.15"/>
+      <path d="M11 18l3.5 3.5L21 13" stroke="#D4B483" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+      <path d="M16 9v2M16 24v2" stroke="#D4B483" stroke-width="1" stroke-linecap="round" opacity="0.4"/>
+      <defs>
+        <linearGradient id="shield-fill" x1="16" y1="2" x2="16" y2="35" gradientUnits="userSpaceOnUse">
+          <stop offset="0%" stop-color="#D4B483"/>
+          <stop offset="100%" stop-color="#A8864F"/>
+        </linearGradient>
+      </defs>
+    </svg>
+    <div class="navbar__brand">
+      <span class="navbar__title">PII Scrubber</span>
+      <span class="navbar__luxe" aria-label="Luxe edition">LUXE</span>
+    </div>
+  </a>
+
+  <div class="navbar__spacer"></div>
+
+  <div class="navbar__privacy-badge" role="note" aria-label="Privacy guarantee">
+    <!-- Lock icon -->
+    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+      <rect x="3" y="11" width="18" height="11" rx="2" ry="2"/>
+      <path d="M7 11V7a5 5 0 0 1 10 0v4"/>
+    </svg>
+    Private by design. Your data never leaves this browser.
+  </div>
+
+  <button class="theme-toggle" id="theme-toggle" aria-label="Switch to light theme" title="Toggle theme">
+    <!-- Moon (shown in dark mode) -->
+    <svg class="theme-icon-moon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+      <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>
+    </svg>
+    <!-- Sun (shown in light mode) -->
+    <svg class="theme-icon-sun" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true" style="display:none">
+      <circle cx="12" cy="12" r="5"/>
+      <line x1="12" y1="1" x2="12" y2="3"/>
+      <line x1="12" y1="21" x2="12" y2="23"/>
+      <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/>
+      <line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/>
+      <line x1="1" y1="12" x2="3" y2="12"/>
+      <line x1="21" y1="12" x2="23" y2="12"/>
+      <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/>
+      <line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/>
+    </svg>
+  </button>
+</nav>
+
+<!-- =========================================================
+     HERO
+     ========================================================= -->
+<section class="hero" aria-labelledby="hero-headline">
+  <div class="hero__glow" aria-hidden="true"></div>
+  <h1 class="hero__headline heading-serif fade-up" id="hero-headline">
+    Discretion, engineered.
+  </h1>
+  <p class="hero__sub fade-up">
+    Detect and redact sensitive data in seconds. Entirely in your browser.
+  </p>
+</section>
+
+<!-- =========================================================
+     MAIN CONTENT
+     ========================================================= -->
+<main class="container" id="main-content">
+
+  <!-- Control Deck Card -->
+  <section class="card section fade-up" aria-label="Control deck">
+    <div class="card__body">
+
+      <!-- Top row: drop zone + mode control -->
+      <div class="control-deck">
+        <!-- Left: drop zone + textarea -->
+        <div>
+          <!-- Drop Zone -->
+          <div class="drop-zone" id="drop-zone" role="button" tabindex="0"
+               aria-label="Drop a .txt or .csv file here, or click to browse">
+            <input type="file" id="file-input" accept=".txt,.csv" class="sr-only"
+                   aria-label="Upload file">
+            <div class="drop-zone-inner">
+              <svg class="drop-zone__icon" width="32" height="32" viewBox="0 0 24 24"
+                   fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+                <polyline points="17 8 12 3 7 8"/>
+                <line x1="12" y1="3" x2="12" y2="15"/>
+              </svg>
+              <span class="drop-zone__label">Drop a file here, or click to browse</span>
+              <span class="drop-zone__hint">.txt and .csv supported</span>
+            </div>
+          </div>
+
+          <!-- Textarea -->
+          <textarea id="main-input" class="main-textarea w-full"
+                    placeholder="Paste text here, or load a sample to begin…"
+                    aria-label="Input text to scan for PII"
+                    spellcheck="false"></textarea>
+        </div>
+
+        <!-- Right: mode control + entity chips -->
+        <div style="min-width:220px">
+          <p class="label-xs" style="margin-bottom:12px">Redaction mode</p>
+          <div class="mode-control" role="group" aria-label="Redaction mode selection">
+            <button class="mode-btn mode-btn--active" data-mode="full"
+                    aria-pressed="true" title="Replace with [REDACTED_TYPE]">
+              Full Mask
+            </button>
+            <button class="mode-btn" data-mode="partial"
+                    aria-pressed="false" title="Partial masking (keeps last digits)">
+              Partial
+            </button>
+            <button class="mode-btn" data-mode="pseudo"
+                    aria-pressed="false" title="Consistent pseudonyms (EMAIL_01 etc.)">
+              Pseudonym
+            </button>
+          </div>
+
+          <p class="label-xs" style="margin: 20px 0 10px">Entity types</p>
+          <div class="chip-row" role="group" aria-label="Toggle entity types">
+            <button class="chip entity-email chip--active" data-entity-type="EMAIL"
+                    aria-pressed="true" title="Toggle email detection">
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+                <path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/>
+                <polyline points="22,6 12,13 2,6"/>
+              </svg>
+              Email
+            </button>
+            <button class="chip entity-phone chip--active" data-entity-type="PHONE"
+                    aria-pressed="true" title="Toggle phone detection">
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+                <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07A19.5 19.5 0 0 1 4.69 12 19.79 19.79 0 0 1 1.61 3.42C1.6 2.3 2.46 1.4 3.58 1.4h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L7.91 9.91a16 16 0 0 0 6.09 6.09l1.87-1.87a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/>
+              </svg>
+              Phone
+            </button>
+            <button class="chip entity-ip chip--active" data-entity-type="IP_ADDRESS"
+                    aria-pressed="true" title="Toggle IP address detection">
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+                <circle cx="12" cy="12" r="10"/>
+                <line x1="2" y1="12" x2="22" y2="12"/>
+                <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/>
+              </svg>
+              IP Address
+            </button>
+            <button class="chip entity-pan chip--active" data-entity-type="PAN"
+                    aria-pressed="true" title="Toggle PAN card detection">
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+                <rect x="1" y="4" width="22" height="16" rx="2" ry="2"/>
+                <line x1="1" y1="10" x2="23" y2="10"/>
+              </svg>
+              PAN
+            </button>
+            <button class="chip entity-aadhaar chip--active" data-entity-type="AADHAAR"
+                    aria-pressed="true" title="Toggle Aadhaar detection">
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+                <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/>
+                <circle cx="12" cy="7" r="4"/>
+              </svg>
+              Aadhaar
+            </button>
+            <button class="chip entity-card chip--active" data-entity-type="CREDIT_CARD"
+                    aria-pressed="true" title="Toggle credit card detection">
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+                <rect x="1" y="4" width="22" height="16" rx="2" ry="2"/>
+                <line x1="1" y1="10" x2="23" y2="10"/>
+              </svg>
+              Card
+            </button>
+          </div>
+
+          <!-- Action buttons -->
+          <div class="action-row" style="margin-top:24px">
+            <button class="btn btn--ghost btn--sm" id="btn-sample"
+                    aria-label="Load sample noisy text with PII">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+                <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+                <polyline points="14 2 14 8 20 8"/>
+                <line x1="16" y1="13" x2="8" y2="13"/>
+                <line x1="16" y1="17" x2="8" y2="17"/>
+                <polyline points="10 9 9 9 8 9"/>
+              </svg>
+              Load Sample
+            </button>
+            <button class="btn btn--ghost btn--sm" id="btn-clear"
+                    aria-label="Clear all input and output">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+                <polyline points="3 6 5 6 21 6"/>
+                <path d="M19 6l-1 14H6L5 6"/>
+                <path d="M10 11v6M14 11v6"/>
+                <path d="M9 6V4h6v2"/>
+              </svg>
+              Clear
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Stats Row -->
+  <section id="stats-row" class="stats-row section fade-up" aria-label="Detection statistics">
+    <!-- Total -->
+    <div class="stat-card fade-up" style="border-top-color: var(--gold-deep)">
+      <div class="stat-card__icon">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--gold)" stroke-width="1.5" aria-hidden="true">
+          <circle cx="11" cy="11" r="8"/>
+          <line x1="21" y1="21" x2="16.65" y2="16.65"/>
+        </svg>
+      </div>
+      <div class="stat-card__number" id="stat-total" data-current="0" aria-label="Total detections">0</div>
+      <div class="label-xs">Total Found</div>
+    </div>
+    <!-- Skipped -->
+    <div class="stat-card fade-up" style="border-top-color: var(--text-faint)">
+      <div class="stat-card__icon">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--text-muted)" stroke-width="1.5" aria-hidden="true">
+          <circle cx="12" cy="12" r="10"/>
+          <line x1="4.93" y1="4.93" x2="19.07" y2="19.07"/>
+        </svg>
+      </div>
+      <div class="stat-card__number" id="stat-skipped" data-current="0" aria-label="Skipped by checksum validation">0</div>
+      <div class="label-xs">Skipped (Luhn/Verhoeff)</div>
+    </div>
+    <!-- Email -->
+    <div class="stat-card entity-email fade-up">
+      <div class="stat-card__icon">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--entity-email-text)" stroke-width="1.5" aria-hidden="true">
+          <path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/>
+          <polyline points="22,6 12,13 2,6"/>
+        </svg>
+      </div>
+      <div class="stat-card__number" id="stat-email" data-current="0" aria-label="Email addresses detected">0</div>
+      <div class="label-xs">Emails</div>
+    </div>
+    <!-- Phone -->
+    <div class="stat-card entity-phone fade-up">
+      <div class="stat-card__icon">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--entity-phone-text)" stroke-width="1.5" aria-hidden="true">
+          <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07A19.5 19.5 0 0 1 4.69 12 19.79 19.79 0 0 1 1.61 3.42C1.6 2.3 2.46 1.4 3.58 1.4h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L7.91 9.91a16 16 0 0 0 6.09 6.09l1.87-1.87a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/>
+        </svg>
+      </div>
+      <div class="stat-card__number" id="stat-phone" data-current="0" aria-label="Phone numbers detected">0</div>
+      <div class="label-xs">Phones</div>
+    </div>
+    <!-- IP -->
+    <div class="stat-card entity-ip fade-up">
+      <div class="stat-card__icon">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--entity-ip-text)" stroke-width="1.5" aria-hidden="true">
+          <circle cx="12" cy="12" r="10"/>
+          <line x1="2" y1="12" x2="22" y2="12"/>
+          <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/>
+        </svg>
+      </div>
+      <div class="stat-card__number" id="stat-ip-address" data-current="0" aria-label="IP addresses detected">0</div>
+      <div class="label-xs">IP Addresses</div>
+    </div>
+    <!-- PAN -->
+    <div class="stat-card entity-pan fade-up">
+      <div class="stat-card__icon">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--entity-pan-text)" stroke-width="1.5" aria-hidden="true">
+          <rect x="1" y="4" width="22" height="16" rx="2" ry="2"/>
+          <line x1="1" y1="10" x2="23" y2="10"/>
+        </svg>
+      </div>
+      <div class="stat-card__number" id="stat-pan" data-current="0" aria-label="PAN numbers detected">0</div>
+      <div class="label-xs">PAN Cards</div>
+    </div>
+    <!-- Aadhaar -->
+    <div class="stat-card entity-aadhaar fade-up">
+      <div class="stat-card__icon">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--entity-aadhaar-text)" stroke-width="1.5" aria-hidden="true">
+          <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/>
+          <circle cx="12" cy="7" r="4"/>
+        </svg>
+      </div>
+      <div class="stat-card__number" id="stat-aadhaar" data-current="0" aria-label="Aadhaar numbers detected">0</div>
+      <div class="label-xs">Aadhaar</div>
+    </div>
+    <!-- Credit Card -->
+    <div class="stat-card entity-card fade-up">
+      <div class="stat-card__icon">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--entity-card-text)" stroke-width="1.5" aria-hidden="true">
+          <rect x="1" y="4" width="22" height="16" rx="2" ry="2"/>
+          <line x1="1" y1="10" x2="23" y2="10"/>
+        </svg>
+      </div>
+      <div class="stat-card__number" id="stat-credit-card" data-current="0" aria-label="Credit card numbers detected">0</div>
+      <div class="label-xs">Cards</div>
+    </div>
+  </section>
+
+  <!-- Empty State -->
+  <div id="empty-state" class="empty-state fade-up" role="status" aria-live="polite">
+    <div class="empty-state__icon" aria-hidden="true">
+      <!-- Shield with fine gold line art -->
+      <svg width="96" height="108" viewBox="0 0 96 108" fill="none">
+        <path d="M48 4L8 20V50C8 74.8 25.6 97.2 48 104C70.4 97.2 88 74.8 88 50V20L48 4Z"
+              stroke="#D4B483" stroke-width="1.5" fill="none" opacity="0.5"/>
+        <path d="M48 4L8 20V50C8 74.8 25.6 97.2 48 104C70.4 97.2 88 74.8 88 50V20L48 4Z"
+              fill="url(#empty-shield)" opacity="0.06"/>
+        <!-- Fine decorative lines -->
+        <path d="M48 20v68" stroke="#D4B483" stroke-width="0.75" opacity="0.3"/>
+        <path d="M28 36h40" stroke="#D4B483" stroke-width="0.75" opacity="0.3"/>
+        <path d="M28 52h40" stroke="#D4B483" stroke-width="0.75" opacity="0.3"/>
+        <path d="M28 68h40" stroke="#D4B483" stroke-width="0.75" opacity="0.3"/>
+        <!-- Checkmark -->
+        <path d="M34 54l10 10 20-24" stroke="#D4B483" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" opacity="0.7"/>
+        <!-- Corner ornaments -->
+        <circle cx="28" cy="36" r="2" fill="#D4B483" opacity="0.3"/>
+        <circle cx="68" cy="36" r="2" fill="#D4B483" opacity="0.3"/>
+        <circle cx="28" cy="68" r="2" fill="#D4B483" opacity="0.3"/>
+        <circle cx="68" cy="68" r="2" fill="#D4B483" opacity="0.3"/>
+        <defs>
+          <linearGradient id="empty-shield" x1="48" y1="4" x2="48" y2="104" gradientUnits="userSpaceOnUse">
+            <stop offset="0%" stop-color="#D4B483"/>
+            <stop offset="100%" stop-color="#A8864F"/>
+          </linearGradient>
+        </defs>
+      </svg>
+    </div>
+    <p class="empty-state__title heading-serif">Paste text or load a sample to begin</p>
+    <p class="empty-state__sub">All processing happens locally. No data leaves your browser.</p>
+  </div>
+
+  <!-- Diff View -->
+  <section id="diff-view" class="section fade-up" style="display:none" aria-label="Side-by-side diff view">
+    <!-- Legend -->
+    <div class="legend" role="list" aria-label="Entity color legend">
+      <div class="legend-item" role="listitem"><span class="legend-dot entity-email" aria-hidden="true"></span>Email</div>
+      <div class="legend-item" role="listitem"><span class="legend-dot entity-phone" aria-hidden="true"></span>Phone</div>
+      <div class="legend-item" role="listitem"><span class="legend-dot entity-ip"    aria-hidden="true"></span>IP Address</div>
+      <div class="legend-item" role="listitem"><span class="legend-dot entity-pan"   aria-hidden="true"></span>PAN</div>
+      <div class="legend-item" role="listitem"><span class="legend-dot entity-aadhaar" aria-hidden="true"></span>Aadhaar</div>
+      <div class="legend-item" role="listitem"><span class="legend-dot entity-card"  aria-hidden="true"></span>Credit Card</div>
+    </div>
+
+    <div class="diff-view" style="margin-top:16px">
+      <!-- Original Panel -->
+      <div class="diff-panel" id="diff-original" role="region" aria-label="Original text with PII highlighted">
+        <div class="diff-panel__header">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--text-muted)" stroke-width="1.5" aria-hidden="true">
+            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+            <polyline points="14 2 14 8 20 8"/>
+          </svg>
+          <span class="diff-panel__label">Original</span>
+        </div>
+        <div class="diff-panel__scroll" id="diff-original-content" aria-live="polite">
+          <!-- Filled by ui.js -->
+        </div>
+      </div>
+
+      <!-- Sanitized Panel -->
+      <div class="diff-panel" id="diff-sanitized" role="region" aria-label="Sanitized text with redacted values">
+        <div class="diff-panel__header">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--gold)" stroke-width="1.5" aria-hidden="true">
+            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+          </svg>
+          <span class="diff-panel__label">Sanitized</span>
+          <!-- Action buttons in panel header -->
+          <div style="margin-left:auto; display:flex; gap:8px">
+            <button class="btn btn--ghost btn--sm" id="btn-copy"
+                    aria-label="Copy sanitized text to clipboard">
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+                <rect x="9" y="9" width="13" height="13" rx="2" ry="2"/>
+                <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>
+              </svg>
+              Copy
+            </button>
+            <button class="btn btn--primary btn--sm" id="btn-download"
+                    aria-label="Download sanitized file">
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+                <polyline points="7 10 12 15 17 10"/>
+                <line x1="12" y1="15" x2="12" y2="3"/>
+              </svg>
+              Download
+            </button>
+          </div>
+        </div>
+        <div class="diff-panel__scroll" id="diff-sanitized-content" aria-live="polite">
+          <!-- Filled by ui.js -->
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Pseudonym Mapping Table (Collapsible) -->
+  <section class="card section fade-up mapping-section mapping-hidden" id="mapping-section"
+           aria-label="Pseudonym mapping table">
+    <div class="card__body">
+      <div class="mapping-toggle-row" id="mapping-toggle-btn" role="button" tabindex="0"
+           aria-expanded="true" aria-controls="mapping-body"
+           aria-label="Toggle pseudonym mapping table">
+        <div class="flex gap-8" style="align-items:center">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--gold)" stroke-width="1.5" aria-hidden="true">
+            <rect x="3" y="3" width="18" height="18" rx="2" ry="2"/>
+            <line x1="3" y1="9" x2="21" y2="9"/>
+            <line x1="3" y1="15" x2="21" y2="15"/>
+            <line x1="9" y1="3" x2="9" y2="21"/>
+          </svg>
+          <span class="label-xs" style="color:var(--text-primary)">Pseudonym Mapping</span>
+        </div>
+        <div class="flex gap-12" style="align-items:center">
+          <label class="toggle-switch" for="reveal-toggle" title="Reveal original values">
+            <input type="checkbox" id="reveal-toggle" aria-label="Reveal original values">
+            <span class="toggle-track" aria-hidden="true"></span>
+            <span>Reveal originals</span>
+          </label>
+          <svg class="chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"
+               style="transform: rotate(180deg)" aria-hidden="true">
+            <polyline points="6 9 12 15 18 9"/>
+          </svg>
+        </div>
+      </div>
+
+      <div class="mapping-body" id="mapping-body">
+        <table class="mapping-table" aria-label="Pseudonym mapping">
+          <thead>
+            <tr>
+              <th scope="col">Placeholder</th>
+              <th scope="col">Type</th>
+              <th scope="col">Occurrences</th>
+              <th scope="col">Original value(s)</th>
+            </tr>
+          </thead>
+          <tbody id="mapping-table-body">
+            <!-- Filled by ui.js -->
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<!-- =========================================================
+     FOOTER
+     ========================================================= -->
+<footer class="footer" role="contentinfo">
+  <p class="footer__copy">Built for privacy. Zero network requests.</p>
+  <div class="footer__network" aria-live="polite" aria-label="Network request counter">
+    <div class="network-dot" aria-hidden="true"></div>
+    Network requests: <strong id="network-counter">0</strong>
+  </div>
+</footer>
+
+<!-- Toast Container -->
+<div id="toast-container" aria-live="polite" aria-atomic="false" role="log"></div>
+
+<!-- ES Module entry point -->
+<script type="module">
+  import { init } from './ui.js';
+  document.addEventListener('DOMContentLoaded', () => init());
+</script>
+
+</body>
+</html>

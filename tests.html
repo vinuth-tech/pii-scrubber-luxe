@@ -1,0 +1,534 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'none'; style-src 'self' 'unsafe-inline'; img-src 'self' data:">
+  <title>PII Scrubber Luxe — Unit Tests</title>
+  <style>
+    :root {
+      --bg: #0B0C10; --surface: #12141A; --raised: #181B23;
+      --gold: #D4B483; --gold-deep: #A8864F;
+      --text: #F3EFE6; --muted: #9A9686; --faint: #5A5750;
+      --pass: #5BC4A0; --fail: #F47490; --skip: #F4C842;
+      --border: rgba(255,255,255,0.07);
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: "Inter","SF Pro Text","Segoe UI",system-ui,sans-serif;
+      background: var(--bg); color: var(--text); padding: 32px;
+      line-height: 1.6;
+    }
+    h1 {
+      font-family: "Iowan Old Style","Palatino Linotype",Palatino,Georgia,serif;
+      font-size: 1.75rem; font-weight: 400; color: var(--gold);
+      margin-bottom: 8px; letter-spacing: 0.03em;
+    }
+    .subtitle { color: var(--muted); font-size: 0.875rem; margin-bottom: 32px; }
+    .suite { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; margin-bottom: 24px; overflow: hidden; }
+    .suite-header {
+      background: var(--raised); padding: 14px 20px;
+      border-bottom: 1px solid var(--border);
+      display: flex; align-items: center; gap: 12px;
+    }
+    .suite-name { font-size: 0.75rem; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; }
+    .suite-count { font-size: 0.75rem; color: var(--muted); margin-left: auto; }
+    .test {
+      display: grid; grid-template-columns: 20px 1fr auto;
+      gap: 12px; align-items: start; padding: 10px 20px;
+      border-bottom: 1px solid var(--border); font-size: 0.8125rem;
+    }
+    .test:last-child { border-bottom: none; }
+    .test-icon { font-size: 12px; margin-top: 2px; }
+    .test-name { color: var(--text); }
+    .test-detail { font-size: 0.6875rem; color: var(--muted); margin-top: 2px; font-family: "SF Mono",Consolas,monospace; }
+    .test-badge {
+      font-size: 0.6rem; font-weight: 700; letter-spacing: 0.1em;
+      text-transform: uppercase; padding: 2px 7px; border-radius: 4px;
+      white-space: nowrap; align-self: start;
+    }
+    .pass { color: var(--pass); } .pass .test-badge { background: rgba(91,196,160,0.15); color: var(--pass); }
+    .fail { color: var(--fail); } .fail .test-badge { background: rgba(244,116,144,0.15); color: var(--fail); }
+    .summary-row {
+      display: flex; gap: 24px; padding: 20px 0 8px;
+      border-top: 1px solid var(--border); margin-top: 8px; flex-wrap: wrap;
+    }
+    .summary-item { display: flex; flex-direction: column; gap: 2px; }
+    .summary-num { font-size: 1.5rem; font-family: "SF Mono",Consolas,monospace; }
+    .summary-label { font-size: 0.6rem; letter-spacing: 0.14em; text-transform: uppercase; color: var(--muted); }
+    .run-btn {
+      display: inline-flex; align-items: center; gap: 8px;
+      padding: 10px 20px; border-radius: 10px; border: none;
+      background: linear-gradient(135deg, var(--gold) 0%, var(--gold-deep) 100%);
+      color: #0B0C10; font-weight: 700; font-size: 0.875rem; cursor: pointer;
+      margin-bottom: 24px; font-family: inherit;
+    }
+    #log { font-family: "SF Mono",Consolas,monospace; font-size: 0.75rem;
+           color: var(--muted); margin-top: 24px; }
+  </style>
+</head>
+<body>
+<h1>PII Scrubber Luxe</h1>
+<p class="subtitle">Unit Test Suite — All processing client-side. No network requests.</p>
+
+<button class="run-btn" id="run-btn" onclick="runAllTests()">
+  Run All Tests
+</button>
+
+<div id="results"></div>
+<div id="log"></div>
+
+<script type="module">
+import { luhnCheck, verhoeffCheck, panCheck, ipCheck } from './validators.js';
+import { detect, ENTITY_TYPES } from './detectors.js';
+import { redact, PseudoMap } from './redactor.js';
+
+// -------------------------------------------------------------------------
+// Minimal test harness
+// -------------------------------------------------------------------------
+const suites = [];
+let currentSuite = null;
+
+function describe(name, fn) {
+  currentSuite = { name, tests: [] };
+  suites.push(currentSuite);
+  fn();
+}
+
+function it(name, fn) {
+  try {
+    fn();
+    currentSuite.tests.push({ name, passed: true, detail: '' });
+  } catch (e) {
+    currentSuite.tests.push({ name, passed: false, detail: e.message });
+  }
+}
+
+function expect(actual) {
+  return {
+    toBe(expected) {
+      if (actual !== expected) throw new Error(`Expected ${JSON.stringify(expected)}, got ${JSON.stringify(actual)}`);
+    },
+    toBeTrue() {
+      if (actual !== true) throw new Error(`Expected true, got ${JSON.stringify(actual)}`);
+    },
+    toBeFalse() {
+      if (actual !== false) throw new Error(`Expected false, got ${JSON.stringify(actual)}`);
+    },
+    toEqual(expected) {
+      const a = JSON.stringify(actual), b = JSON.stringify(expected);
+      if (a !== b) throw new Error(`Expected ${b}, got ${a}`);
+    },
+    toContain(item) {
+      if (!actual.includes(item)) throw new Error(`Expected array to contain ${JSON.stringify(item)}`);
+    },
+    toHaveLength(n) {
+      if (actual.length !== n) throw new Error(`Expected length ${n}, got ${actual.length}`);
+    },
+    toBeGreaterThan(n) {
+      if (!(actual > n)) throw new Error(`Expected ${actual} > ${n}`);
+    }
+  };
+}
+
+// =========================================================================
+// LUHN
+// =========================================================================
+describe('Luhn Algorithm', () => {
+  it('passes for Visa test card 4111 1111 1111 1111', () => {
+    expect(luhnCheck('4111111111111111')).toBeTrue();
+  });
+  it('passes for MasterCard 5500 0000 0000 0004', () => {
+    expect(luhnCheck('5500000000000004')).toBeTrue();
+  });
+  it('passes for Amex 3714 496353 98431', () => {
+    expect(luhnCheck('371449635398431')).toBeTrue();
+  });
+  it('passes for Discover 6011 1111 1111 1117', () => {
+    expect(luhnCheck('6011111111111117')).toBeTrue();
+  });
+  it('fails for sequential 1234 5678 9012 3456', () => {
+    expect(luhnCheck('1234567890123456')).toBeFalse();
+  });
+  it('fails for all zeros (too short after digit check)', () => {
+    expect(luhnCheck('0000000000000')).toBeFalse();
+  });
+  it('passes with hyphens stripped: 4111-1111-1111-1111', () => {
+    expect(luhnCheck('4111-1111-1111-1111')).toBeTrue();
+  });
+  it('passes with spaces stripped: 4111 1111 1111 1111', () => {
+    expect(luhnCheck('4111 1111 1111 1111')).toBeTrue();
+  });
+  it('fails for empty string', () => {
+    expect(luhnCheck('')).toBeFalse();
+  });
+  it('fails for 12-digit number (too short)', () => {
+    expect(luhnCheck('411111111111')).toBeFalse();
+  });
+});
+
+// =========================================================================
+// VERHOEFF
+// =========================================================================
+describe('Verhoeff Algorithm (Aadhaar)', () => {
+  // Real Aadhaar numbers cannot be known, so we test the algorithm directly.
+  // We generate a valid check digit ourselves.
+  // Computed valid test vector: 234567890124 (Verhoeff check digit = 4)
+  it('accepts known valid: 234567890124', () => {
+    expect(verhoeffCheck('234567890124')).toBeTrue();
+  });
+  it('accepts with spaces: 2345 6789 0124', () => {
+    expect(verhoeffCheck('2345 6789 0124')).toBeTrue();
+  });
+  it('accepts with hyphens: 2345-6789-0124', () => {
+    expect(verhoeffCheck('2345-6789-0124')).toBeTrue();
+  });
+  it('rejects number with first digit 0', () => {
+    expect(verhoeffCheck('012345678901')).toBeFalse();
+  });
+  it('rejects number with first digit 1', () => {
+    expect(verhoeffCheck('112345678901')).toBeFalse();
+  });
+  it('rejects random 12 digits: 123456789012', () => {
+    expect(verhoeffCheck('123456789012')).toBeFalse();
+  });
+  it('rejects 999999999999 (all nines)', () => {
+    expect(verhoeffCheck('999999999999')).toBeFalse();
+  });
+  it('rejects number that is 11 digits long', () => {
+    expect(verhoeffCheck('23456789012')).toBeFalse();
+  });
+  it('rejects number that is 13 digits long', () => {
+    expect(verhoeffCheck('2345678901234')).toBeFalse();
+  });
+});
+
+// =========================================================================
+// PAN
+// =========================================================================
+describe('PAN Validation', () => {
+  it('accepts valid PAN: ABCPK1234F (P=Person)', () => {
+    expect(panCheck('ABCPK1234F')).toBeTrue();
+  });
+  it('accepts valid PAN: BZNPM9876G (P=Person)', () => {
+    expect(panCheck('BZNPM9876G')).toBeTrue();
+  });
+  it('accepts valid 4th-char C (Company)', () => {
+    expect(panCheck('AAACB1234D')).toBeTrue();
+  });
+  it('accepts valid 4th-char H (HUF)', () => {
+    expect(panCheck('AAAHB1234D')).toBeTrue();
+  });
+  it('accepts lowercase input (normalized to upper)', () => {
+    expect(panCheck('abcpk1234f')).toBeTrue();
+  });
+  it('rejects invalid 4th char Z: ZZZZY9999Z', () => {
+    expect(panCheck('ZZZZY9999Z')).toBeFalse();
+  });
+  it('rejects wrong format (digits in wrong position)', () => {
+    expect(panCheck('ABC1K5678F')).toBeFalse();
+  });
+  it('rejects too short', () => {
+    expect(panCheck('ABCP1234')).toBeFalse();
+  });
+  it('rejects too long', () => {
+    expect(panCheck('ABCPK12345F')).toBeFalse();
+  });
+  it('rejects numeric 4th char', () => {
+    expect(panCheck('ABC1K1234F')).toBeFalse();
+  });
+});
+
+// =========================================================================
+// IP ADDRESS
+// =========================================================================
+describe('IP Address Validation', () => {
+  it('accepts 192.168.1.1', () => {
+    expect(ipCheck('192.168.1.1')).toBeTrue();
+  });
+  it('accepts 0.0.0.0', () => {
+    expect(ipCheck('0.0.0.0')).toBeTrue();
+  });
+  it('accepts 255.255.255.255', () => {
+    expect(ipCheck('255.255.255.255')).toBeTrue();
+  });
+  it('accepts 10.0.0.255', () => {
+    expect(ipCheck('10.0.0.255')).toBeTrue();
+  });
+  it('accepts 172.16.254.1', () => {
+    expect(ipCheck('172.16.254.1')).toBeTrue();
+  });
+  it('rejects 999.888.777.666 (octets > 255)', () => {
+    expect(ipCheck('999.888.777.666')).toBeFalse();
+  });
+  it('rejects 256.0.0.1 (first octet 256)', () => {
+    expect(ipCheck('256.0.0.1')).toBeFalse();
+  });
+  it('rejects too few octets: 192.168.1', () => {
+    expect(ipCheck('192.168.1')).toBeFalse();
+  });
+  it('rejects too many octets: 1.2.3.4.5', () => {
+    expect(ipCheck('1.2.3.4.5')).toBeFalse();
+  });
+  it('rejects IP with letters: 192.168.a.1', () => {
+    expect(ipCheck('192.168.a.1')).toBeFalse();
+  });
+});
+
+// =========================================================================
+// PHONE FORMAT DETECTION
+// =========================================================================
+describe('Phone Format Detection', () => {
+  const hasPhone = (text) => {
+    const { entities } = detect(text, new Set(['PHONE']));
+    return entities.some(e => e.type === 'PHONE');
+  };
+
+  it('detects Indian mobile: 9876543210', () => {
+    expect(hasPhone('Call 9876543210 for info')).toBeTrue();
+  });
+  it('detects Indian mobile with +91: +919876543210', () => {
+    expect(hasPhone('Contact +919876543210 now')).toBeTrue();
+  });
+  it('detects Indian with 0 prefix: 09871234567', () => {
+    expect(hasPhone('Ring 09871234567')).toBeTrue();
+  });
+  it('detects Indian with +91 and hyphen: +91-98765-43210', () => {
+    expect(hasPhone('+91-98765-43210')).toBeTrue();
+  });
+  it('detects UK international: +44 20 7946 0958', () => {
+    expect(hasPhone('+44 20 7946 0958')).toBeTrue();
+  });
+  it('detects US: +1-800-555-0199', () => {
+    expect(hasPhone('+1-800-555-0199')).toBeTrue();
+  });
+  it('does NOT detect version number: v9.1.0', () => {
+    expect(hasPhone('version 9.1.0')).toBeFalse();
+  });
+  it('does NOT detect ZIP: 110001', () => {
+    expect(hasPhone('ZIP 110001')).toBeFalse();
+  });
+  it('detects 7894561230 (starts with 7)', () => {
+    expect(hasPhone('mobile: 7894561230')).toBeTrue();
+  });
+});
+
+// =========================================================================
+// PSEUDONYMIZATION CONSISTENCY
+// =========================================================================
+describe('Pseudonymization Consistency', () => {
+  it('same email always gets same placeholder', () => {
+    const pm = new PseudoMap();
+    const p1 = pm.getPlaceholder('EMAIL', 'alice@example.com');
+    const p2 = pm.getPlaceholder('EMAIL', 'alice@example.com');
+    expect(p1).toBe(p2);
+  });
+
+  it('normalizes email case: Alice@Example.COM === alice@example.com', () => {
+    const pm = new PseudoMap();
+    const p1 = pm.getPlaceholder('EMAIL', 'Alice@Example.COM');
+    const p2 = pm.getPlaceholder('EMAIL', 'alice@example.com');
+    expect(p1).toBe(p2);
+  });
+
+  it('different emails get different placeholders', () => {
+    const pm = new PseudoMap();
+    const p1 = pm.getPlaceholder('EMAIL', 'a@x.com');
+    const p2 = pm.getPlaceholder('EMAIL', 'b@x.com');
+    if (p1 === p2) throw new Error(`Expected different placeholders, got same: ${p1}`);
+  });
+
+  it('placeholders are sequentially numbered EMAIL_01, EMAIL_02...', () => {
+    const pm = new PseudoMap();
+    const p1 = pm.getPlaceholder('EMAIL', 'one@test.com');
+    const p2 = pm.getPlaceholder('EMAIL', 'two@test.com');
+    expect(p1).toBe('EMAIL_01');
+    expect(p2).toBe('EMAIL_02');
+  });
+
+  it('normalizes Aadhaar spaces: "2345 6789 0124" === "234567890124"', () => {
+    const pm = new PseudoMap();
+    const p1 = pm.getPlaceholder('AADHAAR', '2345 6789 0124');
+    const p2 = pm.getPlaceholder('AADHAAR', '234567890124');
+    expect(p1).toBe(p2);
+  });
+
+  it('normalizes card hyphens: "4111-1111-1111-1111" === "4111111111111111"', () => {
+    const pm = new PseudoMap();
+    const p1 = pm.getPlaceholder('CREDIT_CARD', '4111-1111-1111-1111');
+    const p2 = pm.getPlaceholder('CREDIT_CARD', '4111111111111111');
+    expect(p1).toBe(p2);
+  });
+
+  it('occurrence count increments on repeated access', () => {
+    const pm = new PseudoMap();
+    pm.getPlaceholder('EMAIL', 'x@y.com');
+    pm.getPlaceholder('EMAIL', 'x@y.com');
+    pm.getPlaceholder('EMAIL', 'x@y.com');
+    const mapping = pm.getMapping();
+    const row = mapping.find(r => r.type === 'EMAIL');
+    expect(row.count).toBe(3);
+  });
+
+  it('type namespacing: same string in EMAIL and PHONE gets different placeholders', () => {
+    const pm = new PseudoMap();
+    const p1 = pm.getPlaceholder('EMAIL', '9876543210');
+    const p2 = pm.getPlaceholder('PHONE', '9876543210');
+    if (p1 === p2) throw new Error('Expected type-namespaced placeholders to differ');
+  });
+
+  it('CARD placeholder uses short label CARD_', () => {
+    const pm = new PseudoMap();
+    const p = pm.getPlaceholder('CREDIT_CARD', '4111111111111111');
+    expect(p.startsWith('CARD_')).toBeTrue();
+  });
+
+  it('IP_ADDRESS placeholder uses label IP_', () => {
+    const pm = new PseudoMap();
+    const p = pm.getPlaceholder('IP_ADDRESS', '192.168.1.1');
+    expect(p.startsWith('IP_')).toBeTrue();
+  });
+});
+
+// =========================================================================
+// ENTITY DETECTION — Integration
+// =========================================================================
+describe('Entity Detection — Integration', () => {
+  it('detects valid Luhn card, skips invalid', () => {
+    const text = '4111 1111 1111 1111 and 1234 5678 9012 3456';
+    const { entities, skipped } = detect(text);
+    const cards = entities.filter(e => e.type === 'CREDIT_CARD');
+    expect(cards).toHaveLength(1);
+    expect(cards[0].text.replace(/\s/g,'')).toBe('4111111111111111');
+    expect(skipped).toBeGreaterThan(0);
+  });
+
+  it('detects valid Verhoeff Aadhaar, skips invalid', () => {
+    const text = 'Valid: 2345 6789 0124  Bad: 123456789012';
+    const { entities, skipped } = detect(text);
+    const aad = entities.filter(e => e.type === 'AADHAAR');
+    expect(aad).toHaveLength(1);
+    expect(skipped).toBeGreaterThan(0);
+  });
+
+  it('detects email regardless of case', () => {
+    const text = 'MEERA.NAIR@HDFC.CO.IN and priya.mehta@acme.in';
+    const { entities } = detect(text);
+    expect(entities.filter(e => e.type === 'EMAIL')).toHaveLength(2);
+  });
+
+  it('invalid IP octets are skipped', () => {
+    const text = '192.168.1.1 and 999.888.777.666';
+    const { entities, skipped } = detect(text);
+    expect(entities.filter(e => e.type === 'IP_ADDRESS')).toHaveLength(1);
+    expect(skipped).toBeGreaterThan(0);
+  });
+
+  it('invalid PAN (bad 4th char) is skipped', () => {
+    const text = 'Valid: ABCPK1234F  Bad: ZZZZY9999Z';
+    const { entities, skipped } = detect(text);
+    const pans = entities.filter(e => e.type === 'PAN');
+    expect(pans).toHaveLength(1);
+    expect(pans[0].text.toUpperCase()).toBe('ABCPK1234F');
+  });
+
+  it('disabled entity types are not detected', () => {
+    const text = 'email@example.com and 9876543210';
+    const { entities } = detect(text, new Set(['PHONE']));
+    expect(entities.filter(e => e.type === 'EMAIL')).toHaveLength(0);
+    expect(entities.filter(e => e.type === 'PHONE')).toHaveLength(1);
+  });
+});
+
+// =========================================================================
+// RUN
+// =========================================================================
+window.runAllTests = function() {
+  // Suites are already populated by module-level describe() calls
+  renderResults();
+};
+
+function renderResults() {
+  const container = document.getElementById('results');
+  container.innerHTML = '';
+
+  let totalPass = 0, totalFail = 0;
+
+  for (const suite of suites) {
+    const pass = suite.tests.filter(t => t.passed).length;
+    const fail = suite.tests.filter(t => !t.passed).length;
+    totalPass += pass; totalFail += fail;
+
+    const div = document.createElement('div');
+    div.className = 'suite';
+
+    const header = document.createElement('div');
+    header.className = 'suite-header';
+    header.innerHTML = `
+      <span class="suite-name" style="color:${fail ? 'var(--fail)' : 'var(--pass)'}">${escHtml(suite.name)}</span>
+      <span class="suite-count">${pass} passed${fail ? `, ${fail} failed` : ''}</span>
+    `;
+    div.appendChild(header);
+
+    for (const test of suite.tests) {
+      const row = document.createElement('div');
+      row.className = `test ${test.passed ? 'pass' : 'fail'}`;
+
+      const icon = document.createElement('div');
+      icon.className = 'test-icon';
+      icon.textContent = test.passed ? '✓' : '✗';
+
+      const info = document.createElement('div');
+      const name = document.createElement('div');
+      name.className = 'test-name';
+      name.textContent = test.name;
+      info.appendChild(name);
+      if (!test.passed && test.detail) {
+        const detail = document.createElement('div');
+        detail.className = 'test-detail';
+        detail.textContent = test.detail;
+        info.appendChild(detail);
+      }
+
+      const badge = document.createElement('div');
+      badge.className = 'test-badge';
+      badge.textContent = test.passed ? 'PASS' : 'FAIL';
+
+      row.appendChild(icon);
+      row.appendChild(info);
+      row.appendChild(badge);
+      div.appendChild(row);
+    }
+
+    container.appendChild(div);
+  }
+
+  // Summary
+  const summary = document.createElement('div');
+  summary.className = 'summary-row';
+  summary.innerHTML = `
+    <div class="summary-item">
+      <span class="summary-num" style="color:var(--text)">${totalPass + totalFail}</span>
+      <span class="summary-label">Total</span>
+    </div>
+    <div class="summary-item">
+      <span class="summary-num" style="color:var(--pass)">${totalPass}</span>
+      <span class="summary-label">Passed</span>
+    </div>
+    <div class="summary-item">
+      <span class="summary-num" style="color:${totalFail ? 'var(--fail)' : 'var(--muted)'}">${totalFail}</span>
+      <span class="summary-label">Failed</span>
+    </div>
+  `;
+  container.appendChild(summary);
+}
+
+function escHtml(s) {
+  return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+}
+
+// Auto-run on load
+window.addEventListener('load', () => window.runAllTests());
+</script>
+</body>
+</html>
